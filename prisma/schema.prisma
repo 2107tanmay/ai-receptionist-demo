@@ -31,6 +31,9 @@ model BusinessConfig {
   state           String
   zip             String
   timezone        String  @default("America/Chicago")
+  /// Which trade: plumbing | roofing | hvac | septic | electrical.
+  /// Decides the emergency vocabulary used to triage calls.
+  vertical        String  @default("plumbing")
 
   /// Spoken verbatim as the first agent turn. {{business}} is substituted.
   greetingScript  String

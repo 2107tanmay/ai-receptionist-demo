@@ -4,6 +4,7 @@ import type { EngineConfig } from "./types";
 export function testConfig(overrides: Partial<EngineConfig> = {}): EngineConfig {
   return {
     businessName: "Mercer Plumbing & Drain",
+    vertical: "plumbing",
     phone: "(512) 555-0170",
     city: "Austin",
     state: "TX",

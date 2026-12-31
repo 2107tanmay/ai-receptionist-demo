@@ -1,6 +1,7 @@
 import { getEngineConfig, loadConfigRow } from "@/lib/config";
 import { summarize } from "@/lib/conversation/summary";
 import { polishSummary } from "@/lib/llm";
+import { verticalProfile } from "@/lib/conversation/verticals";
 import { prisma } from "@/lib/prisma";
 import { badRequest, saveCallSchema } from "@/lib/validation";
 import type { ConversationState } from "@/lib/conversation/types";
@@ -30,7 +31,11 @@ export async function POST(request: Request) {
     const startedAt = new Date(startedAtIso);
     const endedAt = new Date(endedAtIso);
     const summary = summarize(state, config, startedAt, endedAt);
-    const polished = await polishSummary(summary.summary, state.turns);
+    const polished = await polishSummary(
+      summary.summary,
+      state.turns,
+      verticalProfile(config.vertical).dispatcherNoun,
+    );
 
     const service = state.slots.serviceId
       ? row.services.find((s) => s.id === state.slots.serviceId)

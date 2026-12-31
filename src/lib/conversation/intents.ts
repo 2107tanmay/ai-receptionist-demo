@@ -1,3 +1,8 @@
+import {
+  dispatchRequestPatternsFor,
+  emergencyPatternsFor,
+  type VerticalKey,
+} from "./verticals";
 import type {
   Classification,
   ConversationState,
@@ -16,23 +21,31 @@ import type {
  * through the ceiling, can you tell me your prices" triages as an emergency.
  */
 
-const EMERGENCY_PATTERNS = [
-  /\bburst\b/,
-  /\bflood(ing|ed)?\b/,
-  /\bgushing\b/,
-  /\bpouring (out|through|in)\b/,
-  /\bno water\b/,
-  /\bsewage\b/,
-  /\bsewer backup\b/,
-  /\bbacking up\b/,
-  /\bgas (leak|smell)\b/,
-  /\bsmell(s)? (of )?gas\b/,
-  /\bemergency\b/,
-  /\burgent\b/,
-  /\bright now\b/,
-  /\bwater everywhere\b/,
-  /\bcan'?t (shut|turn) (it )?off\b/,
-];
+
+/**
+ * Words that flip a phrase's meaning. Checked only in the text BEFORE a match,
+ * never inside it, because several real emergencies begin with a negative:
+ * "no water", "no heat", "no power". For those the match starts at the "no",
+ * so there is nothing before it and the phrase survives.
+ */
+const NEGATOR_BEFORE =
+  /\b(not|no|nothing|none|never|without|isn'?t|wasn'?t|aren'?t|ain'?t|don'?t|doesn'?t|didn'?t)\b[\s\w]{0,14}$/;
+
+/**
+ * True when a pattern matches and the match is not negated.
+ *
+ * Without this, "it's not an emergency", "not urgent" and "no flooding
+ * thankfully" all triaged as emergencies — the caller's denial was read as
+ * the thing they were denying, and the owner got paged for a quote request.
+ */
+export function matchesUnnegated(lower: string, patterns: RegExp[]): boolean {
+  for (const re of patterns) {
+    const m = re.exec(lower);
+    if (!m) continue;
+    if (!NEGATOR_BEFORE.test(lower.slice(0, m.index))) return true;
+  }
+  return false;
+}
 
 const HUMAN_PATTERNS = [
   /\b(speak|talk) (to|with) (a|an|the) ?(real )?(person|human|manager|owner|supervisor|someone)\b/,
@@ -98,11 +111,9 @@ const EMERGENCY_POLICY_PATTERNS = [
 
 const BOOKING_PATTERNS = [
   /\b(book|schedule|set ?up|make|get) (an? )?(appointment|appt|visit|service call|time|slot)\b/,
-  /\b(come|send) (someone|somebody|a (tech|technician|plumber|guy))\b/,
   /\bcan (someone|somebody|you) come (out|by|over)\b/,
   /\bi(')?d like (to )?(book|schedule)\b/,
   /\bget on the (schedule|books)\b/,
-  /\bneed (a|an) (plumber|technician|appointment)\b/,
 ];
 
 /** The caller wants a human to ring back rather than a slot now. */
@@ -249,10 +260,10 @@ function matchFaq(text: string, config: EngineConfig, already: string[]) {
   return best;
 }
 
-function detectUrgency(text: string): Urgency | undefined {
+function detectUrgency(text: string, vertical: VerticalKey): Urgency | undefined {
   const lower = text.toLowerCase();
-  if (EMERGENCY_PATTERNS.some((re) => re.test(lower))) return "emergency";
-  if (/\b(today|asap|as soon as possible|soon as you can|tonight|this morning|this afternoon)\b/.test(lower)) return "urgent";
+  if (matchesUnnegated(lower, emergencyPatternsFor(vertical))) return "emergency";
+  if (/\b(today|asap|as soon as possible|soon as you can|tonight|this morning|this afternoon|right now)\b/.test(lower)) return "urgent";
   if (/\b(quote|estimate|pricing|thinking about|planning|budget|ballpark)\b/.test(lower)) return "quote";
   if (/\b(whenever|no rush|next week|tomorrow|sometime|not urgent|any ?time|can wait|wait(s)? (until|till)|no hurry)\b/.test(lower)) return "routine";
   return undefined;
@@ -315,7 +326,7 @@ export function classify(
   );
   if (escalateHit) return { intent: "human_request", value: escalateHit };
 
-  if (EMERGENCY_PATTERNS.some((re) => re.test(lower))) {
+  if (matchesUnnegated(lower, emergencyPatternsFor(config.vertical))) {
     const svc = matchService(text, config);
     return { intent: "emergency", urgency: "emergency", serviceId: svc?.id, value: svc?.name };
   }
@@ -340,7 +351,7 @@ export function classify(
   // Either qualifying question accepts an answer to the other one: callers
   // answer "it's a rental, whenever suits" in one breath.
   if (state.step === "qualify_property" || state.step === "qualify_urgency") {
-    const urgency = detectUrgency(text);
+    const urgency = detectUrgency(text, config.vertical);
     const propertyType = detectPropertyType(text);
     if (urgency || propertyType) return { intent: "provide_issue", urgency, propertyType };
   }
@@ -361,13 +372,13 @@ export function classify(
 
   // 4. Intent to book, to be called back, or a described problem.
   if (CALLBACK_PATTERNS.some((re) => re.test(lower))) return { intent: "request_callback" };
-  if (BOOKING_PATTERNS.some((re) => re.test(lower))) {
+  if (BOOKING_PATTERNS.some((re) => re.test(lower)) || dispatchRequestPatternsFor(config.vertical).some((re) => re.test(lower))) {
     const svc = matchService(text, config);
     return {
       intent: "book_appointment",
       serviceId: svc?.id,
       value: svc?.name,
-      urgency: detectUrgency(text),
+      urgency: detectUrgency(text, config.vertical),
       propertyType: detectPropertyType(text),
     };
   }
@@ -378,7 +389,7 @@ export function classify(
       intent: "provide_issue",
       serviceId: svc.id,
       value: svc.name,
-      urgency: detectUrgency(text),
+      urgency: detectUrgency(text, config.vertical),
       propertyType: detectPropertyType(text),
     };
   }
@@ -394,7 +405,7 @@ export function classify(
     return {
       intent: "provide_issue",
       value: text.slice(0, 120),
-      urgency: detectUrgency(text),
+      urgency: detectUrgency(text, config.vertical),
       propertyType: detectPropertyType(text),
     };
   }

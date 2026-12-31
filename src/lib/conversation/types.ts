@@ -1,3 +1,4 @@
+import type { VerticalKey } from "./verticals";
 /** Shared vocabulary for the conversation engine. */
 
 export type Role = "caller" | "agent" | "system";
@@ -134,6 +135,8 @@ export interface EngineHour {
 
 export interface EngineConfig {
   businessName: string;
+  /** Which trade this business is in; decides the emergency vocabulary. */
+  vertical: VerticalKey;
   phone: string;
   city: string;
   state: string;

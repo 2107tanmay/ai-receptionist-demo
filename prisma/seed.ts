@@ -1,12 +1,14 @@
 /**
- * Seeds Mercer Plumbing & Drain with six weeks of inbound calls.
+ * Seeds one fictional trade business with six weeks of inbound calls.
+ * Pick it with `npm run seed -- --vertical=roofing` (default: plumbing).
  *
  * Transcripts are not hand-written: each seeded call is replayed through the
  * real conversation engine, so every transcript, outcome, extracted field and
  * dashboard number traces back to behaviour the demo actually has. If the
  * engine changes, the seed changes with it.
  */
-import { PrismaClient } from "@prisma/client";
+import { parseArgs } from "node:util";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { respond, startConversation } from "../src/lib/conversation/engine";
 import { summarize } from "../src/lib/conversation/summary";
 import { toEngineConfig } from "../src/lib/config";
@@ -14,11 +16,13 @@ import type { ConversationState, EngineConfig } from "../src/lib/conversation/ty
 
 const prisma = new PrismaClient();
 
+// shortcut: every profile is Austin-based, because at() assumes a Central offset,
+// the engine only parses TX addresses and the app header says Austin. Fix those first.
 const TZ = "America/Chicago";
 const H = (h: number, m = 0) => h * 60 + m;
 
 /* ------------------------------------------------------------------ */
-/* Business profile                                                      */
+/* Plumbing: Mercer Plumbing & Drain                                     */
 /* ------------------------------------------------------------------ */
 
 const SERVICES = [
@@ -150,6 +154,424 @@ const HOURS = [
 ];
 
 /* ------------------------------------------------------------------ */
+/* Roofing: Quillon Ridge Roofing (fictional, demo prices)               */
+/* ------------------------------------------------------------------ */
+
+const ROOFING_SERVICES = [
+  {
+    name: "Roof leak repair",
+    keywords: "leak,leaking,drip,water stain,wet spot,ceiling,flashing,attic",
+    description: "Trace the leak, reseal or replace flashing and boots, and patch the affected area.",
+    priceLowCents: 37_500,
+    priceHighCents: 165_000,
+    durationMinutes: 180,
+    isEmergency: false,
+    sortOrder: 0,
+  },
+  {
+    name: "Shingle and storm damage repair",
+    keywords: "shingle,storm,hail,wind damage,blown off,missing,tree",
+    description: "Replace damaged shingles and decking, with photos of the damage for your records.",
+    priceLowCents: 45_000,
+    priceHighCents: 380_000,
+    durationMinutes: 180,
+    isEmergency: false,
+    sortOrder: 1,
+  },
+  {
+    name: "Roof replacement",
+    keywords: "replace,replacement,new roof,re-roof,reroof",
+    description: "Tear-off and new roof, measured and quoted on site before anything is ordered.",
+    priceLowCents: 900_000,
+    priceHighCents: 2_600_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 2,
+  },
+  {
+    name: "Roof inspection",
+    keywords: "inspect,inspection,certification,roof report",
+    description: "Full walk of the roof and attic with a written condition report.",
+    priceLowCents: 15_000,
+    priceHighCents: 35_000,
+    durationMinutes: 90,
+    isEmergency: false,
+    sortOrder: 3,
+  },
+  {
+    name: "Gutter repair and install",
+    keywords: "gutter,downspout,fascia,soffit",
+    description: "Rehang, reseal or replace gutters and downspouts.",
+    priceLowCents: 17_500,
+    priceHighCents: 240_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 4,
+  },
+  {
+    name: "Emergency tarping",
+    keywords: "tarp,emergency,hole in,pouring,collapsed,caving",
+    description: "Same-day cover to keep water out until a permanent repair is quoted.",
+    priceLowCents: 40_000,
+    priceHighCents: 140_000,
+    durationMinutes: 120,
+    isEmergency: true,
+    sortOrder: 5,
+  },
+];
+
+const ROOFING_FAQS = [
+  {
+    question: "Are you licensed and insured?",
+    answer:
+      "Texas doesn't issue a state roofing licence. We carry general liability and workers' comp, and we'll send the certificate before work starts.",
+    keywords: "licensed,license,licence,insured,insurance,bonded,credentials,certified",
+    sortOrder: 0,
+  },
+  {
+    question: "Do you offer financing?",
+    answer:
+      "Yes, on replacements we offer monthly plans subject to approval. Repairs are due on completion by card, check or ACH.",
+    keywords: "financing,finance,payment,pay,credit card,deposit,invoice",
+    sortOrder: 1,
+  },
+  {
+    question: "Is the work guaranteed?",
+    answer:
+      "Repairs carry a one-year workmanship guarantee and replacements five years, on top of the manufacturer's shingle warranty.",
+    keywords: "warranty,guarantee,guaranteed,comeback,stand behind",
+    sortOrder: 2,
+  },
+  {
+    question: "Do you pull permits?",
+    answer:
+      "Where the city or your HOA requires one, we file it and pass the cost through on the invoice.",
+    keywords: "permit,permits,hoa,city of austin",
+    sortOrder: 3,
+  },
+];
+
+const ROOFING_HOURS = [
+  { dayOfWeek: 0, openMinute: H(0), closeMinute: H(0), closed: true },
+  { dayOfWeek: 1, openMinute: H(7), closeMinute: H(17, 30), closed: false },
+  { dayOfWeek: 2, openMinute: H(7), closeMinute: H(17, 30), closed: false },
+  { dayOfWeek: 3, openMinute: H(7), closeMinute: H(17, 30), closed: false },
+  { dayOfWeek: 4, openMinute: H(7), closeMinute: H(17, 30), closed: false },
+  { dayOfWeek: 5, openMinute: H(7), closeMinute: H(17, 30), closed: false },
+  { dayOfWeek: 6, openMinute: H(8), closeMinute: H(12), closed: false },
+];
+
+/* ------------------------------------------------------------------ */
+/* HVAC: Thistlewick Heating & Air (fictional, demo prices)              */
+/* ------------------------------------------------------------------ */
+
+// Keywords match as substrings, so no bare "ac" or "air" ("back", "repair").
+const HVAC_SERVICES = [
+  {
+    name: "AC repair",
+    keywords: "air conditioner,air conditioning,ac unit,my ac,not cooling,blowing warm,warm air,coil",
+    description: "Diagnostic and repair of cooling faults, including capacitors, contactors and refrigerant leaks.",
+    priceLowCents: 15_900,
+    priceHighCents: 110_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 0,
+  },
+  {
+    name: "Furnace and heating repair",
+    keywords: "furnace,heater,heating,heat pump,pilot light,blowing cold",
+    description: "Diagnostic and repair of gas, electric and heat pump systems, with a safety check.",
+    priceLowCents: 15_900,
+    priceHighCents: 125_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 1,
+  },
+  {
+    name: "System replacement",
+    keywords: "replace,replacement,new system,new unit",
+    description: "Sizing calculation and on-site quote, old equipment removed and hauled away.",
+    priceLowCents: 650_000,
+    priceHighCents: 1_600_000,
+    durationMinutes: 240,
+    isEmergency: false,
+    sortOrder: 2,
+  },
+  {
+    name: "Seasonal tune-up",
+    keywords: "tune up,tune-up,maintenance,filter,checkup",
+    description: "Clean, test and report on one system before the season.",
+    priceLowCents: 8_900,
+    priceHighCents: 18_900,
+    durationMinutes: 60,
+    isEmergency: false,
+    sortOrder: 3,
+  },
+  {
+    name: "Thermostat and ductwork",
+    keywords: "thermostat,duct,vents,airflow,air flow",
+    description: "Thermostat installs, duct sealing and airflow balancing.",
+    priceLowCents: 17_500,
+    priceHighCents: 450_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 4,
+  },
+  {
+    name: "Emergency no-heat or no-cooling call",
+    keywords: "no heat,no ac,no air,emergency,carbon monoxide,burning smell",
+    description: "Same-day visit to make the system safe and get it running where possible.",
+    priceLowCents: 22_500,
+    priceHighCents: 85_000,
+    durationMinutes: 120,
+    isEmergency: true,
+    sortOrder: 5,
+  },
+];
+
+const HVAC_FAQS = [
+  {
+    question: "Are you licensed and insured?",
+    answer:
+      "Yes, we hold a Texas air conditioning and refrigeration contractor licence and carry general liability. The licence number is on every invoice.",
+    keywords: "licensed,license,licence,insured,insurance,bonded,credentials,certified",
+    sortOrder: 0,
+  },
+  {
+    question: "Do you offer financing?",
+    answer:
+      "Yes, on new systems we offer monthly plans subject to approval. Repairs are due on completion by card, check or ACH.",
+    keywords: "financing,finance,payment,pay,credit card,deposit,invoice",
+    sortOrder: 1,
+  },
+  {
+    question: "Is the work guaranteed?",
+    answer:
+      "Labour is guaranteed for one year, and parts carry the manufacturer's warranty.",
+    keywords: "warranty,guarantee,guaranteed,comeback,stand behind",
+    sortOrder: 2,
+  },
+  {
+    question: "Do you pull permits?",
+    answer:
+      "Yes, on system replacements. The permit cost is passed through at cost on the invoice.",
+    keywords: "permit,permits,city of austin",
+    sortOrder: 3,
+  },
+];
+
+const HVAC_HOURS = [
+  { dayOfWeek: 0, openMinute: H(0), closeMinute: H(0), closed: true },
+  { dayOfWeek: 1, openMinute: H(8), closeMinute: H(18), closed: false },
+  { dayOfWeek: 2, openMinute: H(8), closeMinute: H(18), closed: false },
+  { dayOfWeek: 3, openMinute: H(8), closeMinute: H(18), closed: false },
+  { dayOfWeek: 4, openMinute: H(8), closeMinute: H(18), closed: false },
+  { dayOfWeek: 5, openMinute: H(8), closeMinute: H(18), closed: false },
+  { dayOfWeek: 6, openMinute: H(9), closeMinute: H(13), closed: false },
+];
+
+/* ------------------------------------------------------------------ */
+/* Profiles                                                              */
+/* ------------------------------------------------------------------ */
+
+/** The trade-specific caller lines. Everything else in SCENARIOS is shared. */
+interface Script {
+  standardIssue: string;
+  standardCanWait: string;
+  bigJobPrice: string;
+  bigJobBook: string;
+  afterLicence: string;
+  afterHoursQuestion: string;
+  commercialIssue: string;
+  install: string;
+  urgentIssue: string;
+  afterServiceArea: string;
+  afterWarranty: string;
+  warrantyNoRush: string;
+  permitQuestion: string;
+  permitIssue: string;
+  permitToday: string;
+  smallJobPrice: string;
+  preSaleCheck: string;
+  complaint: string;
+  emergency: string;
+  afterHoursRoutine: string;
+}
+
+interface Profile {
+  business: Omit<Prisma.BusinessConfigCreateInput, "hours" | "services" | "faqs">;
+  technicians: string[];
+  services: typeof SERVICES;
+  faqs: typeof FAQS;
+  hours: typeof HOURS;
+  script: Script;
+}
+
+const PROFILES: Record<string, Profile> = {
+  plumbing: {
+    business: {
+      vertical: "plumbing",
+      name: "Mercer Plumbing & Drain",
+      tagline: "Licensed plumbing and drain work across greater Austin since 2009",
+      phone: "(512) 555-0170",
+      email: "dispatch@mercerplumbing.example",
+      addressLine: "4512 Burnet Rd, Suite B",
+      city: "Austin",
+      state: "TX",
+      zip: "78756",
+      timezone: TZ,
+      greetingScript:
+        "Thanks for calling {{business}}, this is Avery on the desk. How can I help?",
+      afterHoursGreeting:
+        "Thanks for calling {{business}}. The office is closed right now, but I can book you in or get a technician paged if it's an emergency. What's going on?",
+      serviceAreaNote:
+        "We cover Austin and about thirty miles out — Round Rock, Cedar Park, Pflugerville, Buda, Kyle and Georgetown. Anything past that we'd refer out.",
+      emergencyPolicy:
+        "For a burst pipe, sewage backing up or no water at all we run a same-day make-safe call. After hours there's a $150 call-out on top of the work.",
+      humanName: "Dave Mercer",
+      humanPhone: "(512) 555-0171",
+    },
+    technicians: ["Luis Ortega", "Dave Mercer", "Shawna Pike"],
+    services: SERVICES,
+    faqs: FAQS,
+    hours: HOURS,
+    script: {
+      standardIssue: "Hi, my kitchen sink is completely backed up, water won't go down at all",
+      standardCanWait: "It can wait until tomorrow, it's not flooding or anything",
+      bigJobPrice: "How much do you charge to replace a water heater?",
+      bigJobBook: "Yeah I'd like to book someone to come look at it, there's no hot water at all",
+      afterLicence: "Good. I've got a leak under the bathroom sink, there's a wet spot in the cabinet",
+      afterHoursQuestion: "My toilet is running constantly, I can hear it all night",
+      commercialIssue: "We've got a restaurant off Burnet and the main drain keeps backing up every couple of weeks",
+      install: "I bought a garbage disposal at Home Depot, can someone install it?",
+      urgentIssue: "My water bill tripled and there's a warm spot on the floor, I think it's a slab leak",
+      afterServiceArea: "The shower drain is draining really slowly",
+      afterWarranty: "OK. The faucet in the guest bath is dripping and I can't stop it",
+      warrantyNoRush: "Not urgent",
+      permitQuestion: "Do you pull permits for a water heater swap?",
+      permitIssue: "Right, the tank is 14 years old and leaking from the bottom",
+      permitToday: "Today, it's leaking",
+      smallJobPrice: "How much is it to snake a drain?",
+      preSaleCheck: "I need someone to look at a sewer camera inspection before I close on a house",
+      complaint: "I had someone out last Tuesday and the drain is blocked again. I want to speak to a manager",
+      emergency: "There's water pouring out from under my water heater, the whole garage is soaked",
+      afterHoursRoutine: "I figured. The upstairs toilet won't flush properly",
+    },
+  },
+  roofing: {
+    business: {
+      vertical: "roofing",
+      name: "Quillon Ridge Roofing",
+      tagline: "Roof repair and replacement across greater Austin since 2012",
+      phone: "(512) 555-0107",
+      email: "office@quillonridge.example",
+      addressLine: "2210 Larkspur Gate Rd, Suite C",
+      city: "Austin",
+      state: "TX",
+      zip: "78757",
+      timezone: TZ,
+      greetingScript:
+        "Thanks for calling {{business}}, this is Avery on the desk. How can I help?",
+      afterHoursGreeting:
+        "Thanks for calling {{business}}. The office is closed right now, but I can book you in or get a crew paged if it's an emergency. What's going on?",
+      serviceAreaNote:
+        "We cover Austin and about thirty miles out — Round Rock, Cedar Park, Pflugerville, Buda, Kyle and Georgetown. Anything past that we'd refer out.",
+      emergencyPolicy:
+        "If water is coming inside or something has come through the roof, we send a crew the same day to tarp it. After hours there's a $175 call-out on top of the work.",
+      humanName: "Wade Quillon",
+      humanPhone: "(512) 555-0108",
+    },
+    technicians: ["Manny Ochoa", "Wade Quillon", "Kelsey Draper"],
+    services: ROOFING_SERVICES,
+    faqs: ROOFING_FAQS,
+    hours: ROOFING_HOURS,
+    script: {
+      standardIssue: "Hi, there's a water stain on my bedroom ceiling and it keeps getting bigger",
+      standardCanWait: "It can wait until tomorrow, it's not raining or anything",
+      bigJobPrice: "How much do you charge to replace a roof?",
+      bigJobBook: "Yeah I'd like to book someone to come look at it, it's twenty years old and worn out",
+      afterLicence: "Good. I've got a leak around the chimney flashing, there's a wet spot on the ceiling",
+      afterHoursQuestion: "We lost some shingles in that last wind storm, I can see bare patches",
+      commercialIssue: "We've got a restaurant off Burnet and the roof keeps leaking over the kitchen every time it rains",
+      install: "Some of my gutters pulled loose, can someone fix them?",
+      urgentIssue: "Hail came through yesterday and there are missing shingles all over",
+      afterServiceArea: "There's a piece of flashing lifting by one of the roof vents",
+      afterWarranty: "OK. The downspout by the garage has come apart and I can't reattach it",
+      warrantyNoRush: "No hurry on it",
+      permitQuestion: "Do you pull permits for a roof replacement?",
+      permitIssue: "Right, the roof is 22 years old and leaking into the attic",
+      permitToday: "Today, it's leaking",
+      smallJobPrice: "How much is it to fix a few shingles?",
+      preSaleCheck: "I need someone to do a roof inspection before closing next month",
+      complaint: "I had someone out last Tuesday and the roof is leaking again. I want to speak to a manager",
+      emergency: "Rain is pouring through the ceiling, a tree limb went right into the roof",
+      afterHoursRoutine: "I figured. There's a gutter hanging loose out back",
+    },
+  },
+  hvac: {
+    business: {
+      vertical: "hvac",
+      name: "Thistlewick Heating & Air",
+      tagline: "Heating and cooling service across greater Austin since 2011",
+      phone: "(512) 555-0130",
+      email: "service@thistlewickair.example",
+      addressLine: "7815 Copperleaf Trace, Unit 4",
+      city: "Austin",
+      state: "TX",
+      zip: "78758",
+      timezone: TZ,
+      greetingScript:
+        "Thanks for calling {{business}}, this is Avery on the desk. How can I help?",
+      afterHoursGreeting:
+        "Thanks for calling {{business}}. The office is closed right now, but I can book you in or get a technician paged if it's an emergency. What's going on?",
+      serviceAreaNote:
+        "We cover Austin and about thirty miles out — Round Rock, Cedar Park, Pflugerville, Buda, Kyle and Georgetown. Anything past that we'd refer out.",
+      emergencyPolicy:
+        "For no heat, no cooling or a burning smell we run a same-day visit. If you smell gas, leave the building and call the gas company first. After hours there's a $140 call-out on top of the work.",
+      humanName: "Neil Thistlewick",
+      humanPhone: "(512) 555-0131",
+    },
+    technicians: ["Andre Kimball", "Neil Thistlewick", "Rosa Villanueva"],
+    services: HVAC_SERVICES,
+    faqs: HVAC_FAQS,
+    hours: HVAC_HOURS,
+    script: {
+      standardIssue: "Hi, my AC is running but it's only blowing warm air",
+      standardCanWait: "It can wait until tomorrow, it's not too hot in here yet",
+      bigJobPrice: "How much do you charge to replace an AC system?",
+      bigJobBook: "Yeah I'd like to book someone to come look at it, it's fifteen years old and barely cooling",
+      afterLicence: "Good. My furnace is making a loud rattling noise when it kicks on",
+      afterHoursQuestion: "My thermostat says one thing but the upstairs stays way hotter",
+      commercialIssue: "We've got a restaurant off Burnet and the air conditioner keeps cutting out in the dining room",
+      install: "I bought a smart thermostat, can someone install it?",
+      urgentIssue: "My electric bill doubled and the AC unit outside never stops running",
+      afterServiceArea: "The airflow from the bedroom vents is really weak",
+      afterWarranty: "OK. The thermostat keeps going blank and I can't figure out why",
+      warrantyNoRush: "No hurry on it",
+      permitQuestion: "Do you pull permits for a system replacement?",
+      permitIssue: "Right, the system is 18 years old and the coil keeps icing over",
+      permitToday: "Today, it's not cooling at all",
+      smallJobPrice: "How much is it for an AC tune-up?",
+      preSaleCheck: "I need someone to do a heating and cooling checkup before closing next month",
+      complaint: "I had someone out last Tuesday and it's still blowing warm. I want to speak to a manager",
+      emergency: "Our furnace is dead, there's no heat and it's freezing in here",
+      afterHoursRoutine: "I figured. The upstairs unit is due for a tune-up",
+    },
+  },
+};
+
+/** `npm_config_vertical` catches PowerShell swallowing the `--` before the flag. */
+function selectProfile(): Profile {
+  const { values } = parseArgs({ options: { vertical: { type: "string" } } });
+  const key = values.vertical ?? process.env.npm_config_vertical ?? "plumbing";
+  const profile = Object.hasOwn(PROFILES, key) ? PROFILES[key] : undefined;
+  if (!profile) {
+    throw new Error(`Unknown --vertical "${key}". Valid keys: ${Object.keys(PROFILES).join(", ")}`);
+  }
+  return profile;
+}
+
+/* ------------------------------------------------------------------ */
 /* Callers — Austin-area, deliberately uneven                            */
 /* ------------------------------------------------------------------ */
 
@@ -197,16 +619,16 @@ interface Scenario {
   fromNumber?: string;
 }
 
-const SCENARIOS: Scenario[] = [
+const scenarios = (say: Script): Scenario[] => [
   {
     id: "clog-standard",
     kind: "book",
     lines: [
-      "Hi, my kitchen sink is completely backed up, water won't go down at all",
+      say.standardIssue,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
-      "It can wait until tomorrow, it's not flooding or anything",
+      say.standardCanWait,
       "It's a house, residential",
       "The first one works",
       "No that's all, thanks",
@@ -216,8 +638,8 @@ const SCENARIOS: Scenario[] = [
     id: "water-heater-price-then-book",
     kind: "book",
     lines: [
-      "How much do you charge to replace a water heater?",
-      "Yeah I'd like to book someone to come look at it, there's no hot water at all",
+      say.bigJobPrice,
+      say.bigJobBook,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -232,7 +654,7 @@ const SCENARIOS: Scenario[] = [
     kind: "book",
     lines: [
       "Before I go any further, are you licensed and insured?",
-      "Good. I've got a leak under the bathroom sink, there's a wet spot in the cabinet",
+      say.afterLicence,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -247,7 +669,7 @@ const SCENARIOS: Scenario[] = [
     kind: "book",
     lines: [
       "What are your hours?",
-      "My toilet is running constantly, I can hear it all night",
+      say.afterHoursQuestion,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -261,7 +683,7 @@ const SCENARIOS: Scenario[] = [
     id: "commercial-sewer",
     kind: "book",
     lines: [
-      "We've got a restaurant off Burnet and the main drain keeps backing up every couple of weeks",
+      say.commercialIssue,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -275,7 +697,7 @@ const SCENARIOS: Scenario[] = [
     id: "disposal-install",
     kind: "book",
     lines: [
-      "I bought a garbage disposal at Home Depot, can someone install it?",
+      say.install,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -289,7 +711,7 @@ const SCENARIOS: Scenario[] = [
     id: "slab-leak-urgent",
     kind: "book",
     lines: [
-      "My water bill tripled and there's a warm spot on the floor, I think it's a slab leak",
+      say.urgentIssue,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -304,7 +726,7 @@ const SCENARIOS: Scenario[] = [
     kind: "book",
     lines: [
       "Do you service Round Rock?",
-      "The shower drain is draining really slowly",
+      say.afterServiceArea,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -319,11 +741,11 @@ const SCENARIOS: Scenario[] = [
     kind: "book",
     lines: [
       "Is your work guaranteed?",
-      "OK. The faucet in the guest bath is dripping and I can't stop it",
+      say.afterWarranty,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
-      "Not urgent",
+      say.warrantyNoRush,
       "Residential",
       "First",
       "Bye",
@@ -333,12 +755,12 @@ const SCENARIOS: Scenario[] = [
     id: "permit-question-then-book",
     kind: "book",
     lines: [
-      "Do you pull permits for a water heater swap?",
-      "Right, the tank is 14 years old and leaking from the bottom",
+      say.permitQuestion,
+      say.permitIssue,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
-      "Today, it's leaking",
+      say.permitToday,
       "Home",
       "First one works",
       "Thanks",
@@ -348,7 +770,7 @@ const SCENARIOS: Scenario[] = [
     id: "price-shopper-message",
     kind: "message",
     lines: [
-      "How much is it to snake a drain?",
+      say.smallJobPrice,
       "Hmm. And what's the trip charge?",
       "Let me think about it, can someone call me back",
       "%NAME%",
@@ -359,7 +781,7 @@ const SCENARIOS: Scenario[] = [
     id: "no-slot-suits-message",
     kind: "message",
     lines: [
-      "I need someone to look at a sewer camera inspection before I close on a house",
+      say.preSaleCheck,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -384,7 +806,7 @@ const SCENARIOS: Scenario[] = [
     id: "escalate-complaint",
     kind: "escalate",
     lines: [
-      "I had someone out last Tuesday and the drain is blocked again. I want to speak to a manager",
+      say.complaint,
     ],
   },
   {
@@ -396,7 +818,7 @@ const SCENARIOS: Scenario[] = [
     id: "after-hours-burst",
     kind: "book",
     lines: [
-      "There's water pouring out from under my water heater, the whole garage is soaked",
+      say.emergency,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -410,7 +832,7 @@ const SCENARIOS: Scenario[] = [
     kind: "book",
     lines: [
       "Are you open right now?",
-      "I figured. The upstairs toilet won't flush properly",
+      say.afterHoursRoutine,
       "%NAME%",
       "%PHONE%",
       "%ADDRESS%",
@@ -485,7 +907,10 @@ function fill(line: string, caller: Caller): string {
 /* ------------------------------------------------------------------ */
 
 async function main() {
-  console.log("Resetting seeded data…");
+  // Resolved before the reset so a bad flag leaves the existing data alone.
+  const profile = selectProfile();
+  const SCENARIOS = scenarios(profile.script);
+  console.log(`Resetting seeded data for ${profile.business.name}…`);
   await prisma.appointment.deleteMany();
   await prisma.turn.deleteMany();
   await prisma.call.deleteMany();
@@ -497,35 +922,17 @@ async function main() {
 
   await prisma.businessConfig.create({
     data: {
+      ...profile.business,
       id: "default",
-      name: "Mercer Plumbing & Drain",
-      tagline: "Licensed plumbing and drain work across greater Austin since 2009",
-      phone: "(512) 555-0170",
-      email: "dispatch@mercerplumbing.example",
-      addressLine: "4512 Burnet Rd, Suite B",
-      city: "Austin",
-      state: "TX",
-      zip: "78756",
-      timezone: TZ,
-      greetingScript:
-        "Thanks for calling {{business}}, this is Avery on the desk. How can I help?",
-      afterHoursGreeting:
-        "Thanks for calling {{business}}. The office is closed right now, but I can book you in or get a technician paged if it's an emergency. What's going on?",
-      serviceAreaNote:
-        "We cover Austin and about thirty miles out — Round Rock, Cedar Park, Pflugerville, Buda, Kyle and Georgetown. Anything past that we'd refer out.",
-      emergencyPolicy:
-        "For a burst pipe, sewage backing up or no water at all we run a same-day make-safe call. After hours there's a $150 call-out on top of the work.",
-      humanName: "Dave Mercer",
-      humanPhone: "(512) 555-0171",
       escalateKeywords: "manager,supervisor,owner,complaint,lawyer,attorney,refund",
-      // Seeded as false: Dave wants emergencies dispatched, not paged to him.
+      // Seeded as false: emergencies are dispatched, not paged to the owner.
       // Flip it in Settings to watch emergency calls escalate instead.
       escalateOnEmergency: false,
       slotMinutes: 120,
       bookingLeadHours: 2,
-      hours: { create: HOURS },
-      services: { create: SERVICES.map((s) => ({ ...s, active: true })) },
-      faqs: { create: FAQS.map((f) => ({ ...f, active: true })) },
+      hours: { create: profile.hours },
+      services: { create: profile.services.map((s) => ({ ...s, active: true })) },
+      faqs: { create: profile.faqs.map((f) => ({ ...f, active: true })) },
     },
   });
 
@@ -538,7 +945,6 @@ async function main() {
     },
   });
   const config: EngineConfig = toEngineConfig(row);
-  const serviceByName = new Map(row.services.map((s) => [s.name, s.id]));
 
   const today = new Date();
   const reference = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
@@ -614,11 +1020,11 @@ async function main() {
       await prisma.appointment.create({
         data: {
           callId: call.id,
-          serviceId: service?.id ?? serviceByName.get("Drain clearing") ?? null,
+          serviceId: service?.id ?? row.services[0]?.id ?? null,
           startAt: start,
           endAt: new Date(start.getTime() + minutes * 60_000),
           status: start.getTime() < Date.now() ? "completed" : "scheduled",
-          technician: ["Luis Ortega", "Dave Mercer", "Shawna Pike"][i % 3],
+          technician: profile.technicians[i % profile.technicians.length],
           notes: state.slots.issueType ?? null,
         },
       });
@@ -637,7 +1043,7 @@ async function main() {
             type: "end-of-call-report",
             endedReason: "customer-ended-call",
             call: { id: "sample-not-verified", customer: { number: "+15125550142" } },
-            artifact: { messages: [{ role: "assistant", message: "Thanks for calling Mercer Plumbing & Drain." }] },
+            artifact: { messages: [{ role: "assistant", message: `Thanks for calling ${profile.business.name}.` }] },
           },
         },
         null,

@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import type { EngineConfig } from "./conversation/types";
+import { isVerticalKey } from "./conversation/verticals";
 
 /** Comma-separated DB column → trimmed list, dropping blanks. */
 function list(csv: string): string[] {
@@ -28,6 +29,7 @@ export function loadConfigRow() {
 export function toEngineConfig(row: ConfigWithRelations): EngineConfig {
   return {
     businessName: row.name,
+    vertical: isVerticalKey(row.vertical) ? row.vertical : "plumbing",
     phone: row.phone,
     city: row.city,
     state: row.state,

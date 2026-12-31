@@ -1,4 +1,4 @@
-# AI Voice Receptionist — Mercer Plumbing & Drain
+# AI Voice Receptionist — configurable by trade
 
 A voice receptionist for a US home-services business. It answers the phone,
 answers the questions customers actually ask, qualifies the job, books it into
@@ -53,6 +53,36 @@ Scripts: `dev`, `build`, `start`, `lint`, `test`, `db:push`, `db:seed`,
 Things worth trying: ask for a price before describing the problem, ask
 whether they are licensed mid-booking, ask for a manager, say a pipe has
 burst, or read out a cold-call sales pitch.
+
+## Which trade it answers for
+
+The receptionist is not plumbing-specific. A business picks a **vertical** and
+that decides the vocabulary used to triage calls:
+
+| Vertical | Recognises, for example |
+|---|---|
+| `plumbing` | burst, flooding, no water, sewage, gas smell |
+| `roofing` | water through the ceiling, tree fell, shingles blown off, ceiling sagging |
+| `hvac` | no heat, no A/C, carbon monoxide, furnace out, burning smell |
+| `septic` | tank overflowing, waste in the yard, backing up |
+| `electrical` | sparking, exposed wires, breaker won't reset, no power |
+
+This matters because the words that mean *emergency* barely overlap between
+trades. "No water" is a plumbing emergency and meaningless to a roofer;
+"shingles blown off" is the reverse. A roofing company running a plumbing
+vocabulary would hear "rain is pouring through the ceiling" as a routine
+enquiry and book it for Tuesday.
+
+Callers are also understood when they ask for their own trade by name — "send
+a roofer", "I need an electrician" — not only "send someone".
+
+The vertical is stored per business in `BusinessConfig.vertical`. The patterns
+themselves live in `src/lib/conversation/verticals.ts`, in code rather than in
+the database: a business chooses a key and never supplies a regular
+expression, so a bad value cannot break triage for every call.
+
+Services, prices, hours, FAQs, greetings and the escalation policy were
+already per-business configuration and are edited in Settings.
 
 ## Mock mode vs real mode
 
@@ -126,6 +156,14 @@ edit them in **Business setup** and the next call answers differently.
       1 escalation, 1 hang-up
 
 ## Known limitations
+
+- **Seed data covers three of the five trades.** The engine triages plumbing,
+  roofing, hvac, septic and electrical. Demo businesses exist for plumbing,
+  roofing and hvac only; `--vertical=septic` and `--vertical=electrical` are
+  recognised by the engine but have no seeded business to show.
+- **The phone path has never run against a live call.** Everything here is the
+  browser simulator. The Vapi webhook is implemented and its authentication is
+  tested, but no real inbound call has been placed through it.
 
 - **Web Speech API coverage.** Chrome and Edge only. Firefox and Safari have
   no `SpeechRecognition`; the UI detects this and says so, and typing works

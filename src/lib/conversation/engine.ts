@@ -1,3 +1,4 @@
+import { verticalProfile } from "./verticals";
 import { availableSlots, describeHours, describeSlot, describeSlotLong, isOpenAt } from "./hours";
 import { classify } from "./intents";
 import type {
@@ -95,7 +96,10 @@ function nextPrompt(
   const messageOnly = state.step === "take_message" || state.outcome === "message";
 
   if (!s.issueType) {
-    return { step: "qualify_issue", text: "What's going on with the plumbing?" };
+    return {
+      step: "qualify_issue",
+      text: `What's going on with ${verticalProfile(config.vertical).issueNoun}?`,
+    };
   }
   if (!s.name) {
     return { step: "capture_name", text: "Can I get your name?" };

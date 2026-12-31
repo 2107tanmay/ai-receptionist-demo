@@ -10,7 +10,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Mercer Plumbing & Drain — AI voice receptionist",
+  title: "AI voice receptionist — demonstration",
   description:
     "A voice receptionist that answers the phone for a home-services business: books jobs, answers questions, and escalates emergencies.",
 };

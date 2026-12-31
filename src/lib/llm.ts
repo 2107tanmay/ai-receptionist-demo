@@ -85,9 +85,13 @@ async function complete(system: string, user: string): Promise<string | null> {
   }
 }
 
-const SUMMARY_SYSTEM =
-  "You write one-paragraph internal summaries of inbound calls for a plumbing company's dispatcher. " +
-  "Plain American English, under 60 words, no greeting, no bullet points, no invented facts.";
+/** The trade is named so the dispatcher's summary reads like their own shop. */
+function summarySystem(dispatcherNoun: string): string {
+  return (
+    `You write one-paragraph internal summaries of inbound calls for a ${dispatcherNoun} company's dispatcher. ` +
+    "Plain American English, under 60 words, no greeting, no bullet points, no invented facts."
+  );
+}
 
 /**
  * Rewrites the deterministic summary in better prose. Returns the fallback
@@ -96,11 +100,12 @@ const SUMMARY_SYSTEM =
 export async function polishSummary(
   deterministic: string,
   transcript: { role: string; text: string }[],
+  dispatcherNoun = "home services",
 ): Promise<{ text: string; source: "mock" | LlmProvider }> {
   const body =
     `Facts extracted by the receptionist:\n${deterministic}\n\n` +
     `Transcript:\n${transcript.map((t) => `${t.role}: ${t.text}`).join("\n")}`;
 
-  const out = await complete(SUMMARY_SYSTEM, body);
+  const out = await complete(summarySystem(dispatcherNoun), body);
   return out ? { text: out, source: llmProvider() } : { text: deterministic, source: "mock" };
 }
