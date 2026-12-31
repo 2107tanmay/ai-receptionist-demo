@@ -1,20 +1,25 @@
 // AI Voice Receptionist — data model
 //
-// SQLite by design (see DECISIONS.md D2): the demo must start with
-// `npm install && npm run setup` and no external service.
-// To deploy on Vercel, swap provider to "postgresql" (Turso/Neon) and
-// change DATABASE_URL — no model changes are required.
+// Postgres since 2026-12-31, to deploy on Vercel, whose filesystem is
+// read-only apart from an ephemeral /tmp — and this app writes call records
+// at runtime, so a SQLite file cannot work there.
 //
-// NOTE: Prisma does not support native enums on SQLite, so status-like
-// fields are String. Every value is validated by zod at the boundary
-// (see src/lib/validation.ts) — the unions there are the source of truth.
+// This supersedes D2's "clone and run with no external service": a clone now
+// needs a DATABASE_URL pointing at any Postgres. Prisma takes one provider
+// per schema, so it is either/or, not both.
+//
+// NOTE: status-like fields are String rather than native enums, a choice
+// SQLite forced and which is kept deliberately — escalateKeywords in
+// particular is a comma-separated String that src/lib/config.ts splits and
+// src/lib/config-form.ts round-trips, so do not "fix" it to String[].
+// Every value is validated by zod at the boundary (src/lib/validation.ts).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
