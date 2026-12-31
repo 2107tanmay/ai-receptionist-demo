@@ -74,7 +74,7 @@ export default async function AnalyticsPage() {
     <>
       <PageHeader
         title="Analytics"
-        description="Every figure here is counted from the call records in this database — nothing is estimated or illustrative."
+        description="Mercer Plumbing & Drain is a fictional business and every call below is invented demonstration data. The figures are computed from those records, not from any real company's results."
       />
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">

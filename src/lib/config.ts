@@ -14,7 +14,26 @@ export const CONFIG_ID = "default";
 
 export type ConfigWithRelations = NonNullable<Awaited<ReturnType<typeof loadConfigRow>>>;
 
-export function loadConfigRow() {
+/**
+ * Returns null when the database cannot be reached, rather than throwing.
+ *
+ * The root layout already falls back to a placeholder name and phone when the
+ * row is missing, but a connection or datasource error threw before those
+ * fallbacks could run, so `next build` died on the not-found page whenever
+ * DATABASE_URL was unset or wrong. That broke `git clone && npm run build`
+ * for anyone without a database, and the demo should still render its shell.
+ * Data routes use getEngineConfig below, which deliberately still throws.
+ */
+export async function loadConfigRow() {
+  try {
+    return await loadConfigRowOrThrow();
+  } catch (err) {
+    console.error("[config] database unreachable, rendering without it:", err);
+    return null;
+  }
+}
+
+function loadConfigRowOrThrow() {
   return prisma.businessConfig.findUnique({
     where: { id: CONFIG_ID },
     include: {

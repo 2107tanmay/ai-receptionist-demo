@@ -106,10 +106,10 @@ export function DemoModeBadge() {
   return (
     <span
       className="inline-flex items-center gap-2 rounded-full border border-line bg-line-2 px-3 py-1 text-2xs font-medium text-ink-2"
-      title="No API keys are configured. The conversation engine, summaries and data are all local."
+      title="A fictional business with invented calls. No API keys are configured; the conversation engine, summaries and data are all local."
     >
       <span className="status-dot bg-warn" aria-hidden />
-      Demo mode — mocks active
+      Demonstration — fictional business, invented data
     </span>
   );
 }
