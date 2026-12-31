@@ -67,6 +67,10 @@ that decides the vocabulary used to triage calls:
 | `septic` | tank overflowing, waste in the yard, backing up |
 | `electrical` | sparking, exposed wires, breaker won't reset, no power |
 
+Each trade has its own seeded demo business, so `npm run seed -- --vertical=roofing`
+gives a roofing company with roofing services, roofing FAQs and callers with
+roofing problems — not a plumbing company wearing a roofing label.
+
 This matters because the words that mean *emergency* barely overlap between
 trades. "No water" is a plumbing emergency and meaningless to a roofer;
 "shingles blown off" is the reverse. A roofing company running a plumbing
@@ -157,10 +161,6 @@ edit them in **Business setup** and the next call answers differently.
 
 ## Known limitations
 
-- **Seed data covers three of the five trades.** The engine triages plumbing,
-  roofing, hvac, septic and electrical. Demo businesses exist for plumbing,
-  roofing and hvac only; `--vertical=septic` and `--vertical=electrical` are
-  recognised by the engine but have no seeded business to show.
 - **The phone path has never run against a live call.** Everything here is the
   browser simulator. The Vapi webhook is implemented and its authentication is
   tested, but no real inbound call has been placed through it.

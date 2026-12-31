@@ -375,6 +375,213 @@ const HVAC_HOURS = [
 /* ------------------------------------------------------------------ */
 
 /** The trade-specific caller lines. Everything else in SCENARIOS is shared. */
+
+/* ------------------------------------------------------------------ */
+/* Septic profile                                                        */
+/* ------------------------------------------------------------------ */
+
+const SEPTIC_SERVICES = [
+  {
+    name: "Septic tank pumping",
+    keywords: "pump,pumping,empty,full,tank,clean out,cleanout,due,maintenance",
+    description: "Locate and uncover the tank, pump both compartments, and check baffles and filter.",
+    priceLowCents: 42_500,
+    priceHighCents: 75_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 0,
+  },
+  {
+    name: "Emergency backup clearing",
+    keywords: "backup,backing up,sewage,overflow,overflowing,toilet,waste,smell",
+    description: "Same-day pump-down and line check to get the house usable again.",
+    priceLowCents: 45_000,
+    priceHighCents: 140_000,
+    durationMinutes: 180,
+    isEmergency: true,
+    sortOrder: 1,
+  },
+  {
+    name: "Drain field diagnosis and repair",
+    keywords: "drain field,leach field,soggy,wet spot,standing water,yard,saturated",
+    description: "Dye test and probe the field, then quote repair or replacement with the county permit.",
+    priceLowCents: 180_000,
+    priceHighCents: 1_250_000,
+    durationMinutes: 480,
+    isEmergency: false,
+    sortOrder: 2,
+  },
+  {
+    name: "Real estate septic inspection",
+    keywords: "inspection,inspect,real estate,closing,sale,buying,certification,report",
+    description: "Full tank and field inspection with the written report lenders and title companies ask for.",
+    priceLowCents: 35_000,
+    priceHighCents: 60_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 3,
+  },
+  {
+    name: "Riser and lid replacement",
+    keywords: "lid,riser,cover,access,broken lid,cracked,sunken",
+    description: "Replace a cracked or buried lid with a sealed riser brought to grade.",
+    priceLowCents: 32_500,
+    priceHighCents: 90_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 4,
+  },
+];
+
+const SEPTIC_FAQS = [
+  {
+    question: "Are you licensed and insured?",
+    answer:
+      "Yes. Our installers are registered with the TCEQ and we carry general liability and workers' comp. We'll send the certificate before work starts.",
+    keywords: "licensed,license,licence,insured,insurance,bonded,credentials,registered,tceq",
+    sortOrder: 0,
+  },
+  {
+    question: "How often should a septic tank be pumped?",
+    answer:
+      "Most households every three to five years, depending on tank size and how many people are in the house. We'll tell you what we find and when to book the next one.",
+    keywords: "how often,frequency,every,years,when,schedule,maintenance",
+    sortOrder: 1,
+  },
+  {
+    question: "Do you handle the county permit?",
+    answer:
+      "For a field repair or replacement, yes — we pull the permit and meet the inspector. Pumping and lid work don't need one.",
+    keywords: "permit,permits,county,inspection,inspector,approval,code",
+    sortOrder: 2,
+  },
+  {
+    question: "How do you take payment?",
+    answer:
+      "Card, check or ACH on completion. Field replacements are staged: a deposit at permit, the balance at final inspection.",
+    keywords: "payment,pay,financing,finance,credit card,deposit,invoice,cost",
+    sortOrder: 3,
+  },
+];
+
+const SEPTIC_HOURS = [
+  { dayOfWeek: 0, openMinute: H(0), closeMinute: H(0), closed: true },
+  { dayOfWeek: 1, openMinute: H(7), closeMinute: H(16, 30), closed: false },
+  { dayOfWeek: 2, openMinute: H(7), closeMinute: H(16, 30), closed: false },
+  { dayOfWeek: 3, openMinute: H(7), closeMinute: H(16, 30), closed: false },
+  { dayOfWeek: 4, openMinute: H(7), closeMinute: H(16, 30), closed: false },
+  { dayOfWeek: 5, openMinute: H(7), closeMinute: H(16, 30), closed: false },
+  { dayOfWeek: 6, openMinute: H(8), closeMinute: H(12), closed: false },
+];
+
+/* ------------------------------------------------------------------ */
+/* Electrical profile                                                    */
+/* ------------------------------------------------------------------ */
+
+const ELECTRICAL_SERVICES = [
+  {
+    name: "Troubleshooting and repair",
+    keywords: "not working,outlet,switch,breaker,tripping,flickering,dead,no power,circuit",
+    description: "Trace the fault, repair the circuit, and test every device on it before leaving.",
+    priceLowCents: 18_500,
+    priceHighCents: 65_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 0,
+  },
+  {
+    name: "Emergency power restoration",
+    keywords: "sparking,sparks,burning smell,exposed wire,arcing,smoke,shock,outage",
+    description: "Make the circuit safe, isolate the fault, and restore what can be restored the same visit.",
+    priceLowCents: 22_500,
+    priceHighCents: 90_000,
+    durationMinutes: 180,
+    isEmergency: true,
+    sortOrder: 1,
+  },
+  {
+    name: "Panel upgrade",
+    keywords: "panel,breaker box,upgrade,200 amp,fuse box,service upgrade,federal pacific",
+    description: "Replace the service panel, bond and ground to current code, with the permit and inspection.",
+    priceLowCents: 185_000,
+    priceHighCents: 480_000,
+    durationMinutes: 480,
+    isEmergency: false,
+    sortOrder: 2,
+  },
+  {
+    name: "EV charger installation",
+    keywords: "ev,charger,tesla,car charger,level 2,electric vehicle,nema",
+    description: "Dedicated 240V circuit and charger mount, including the load calculation.",
+    priceLowCents: 75_000,
+    priceHighCents: 240_000,
+    durationMinutes: 240,
+    isEmergency: false,
+    sortOrder: 3,
+  },
+  {
+    name: "Lighting and fixture installation",
+    keywords: "light,lighting,fixture,ceiling fan,recessed,can lights,chandelier,dimmer",
+    description: "Hang or replace fixtures and fans, including switch and dimmer changes.",
+    priceLowCents: 22_500,
+    priceHighCents: 160_000,
+    durationMinutes: 180,
+    isEmergency: false,
+    sortOrder: 4,
+  },
+  {
+    name: "Whole-home surge protection",
+    keywords: "surge,protector,protection,spike,lightning,electronics",
+    description: "Panel-mounted surge device to protect appliances and electronics.",
+    priceLowCents: 42_500,
+    priceHighCents: 85_000,
+    durationMinutes: 120,
+    isEmergency: false,
+    sortOrder: 5,
+  },
+];
+
+const ELECTRICAL_FAQS = [
+  {
+    question: "Are you licensed and insured?",
+    answer:
+      "Yes. Texas licenses electricians through the TDLR and our master licence number is on every invoice. We carry general liability and workers' comp.",
+    keywords: "licensed,license,licence,insured,insurance,bonded,credentials,master,tdlr",
+    sortOrder: 0,
+  },
+  {
+    question: "Do you pull permits?",
+    answer:
+      "For panel work, service changes and new circuits, yes — we pull the permit and meet the inspector. Fixture swaps and repairs usually don't need one.",
+    keywords: "permit,permits,inspection,inspector,code,city,approval",
+    sortOrder: 1,
+  },
+  {
+    question: "Can you tell me the cost over the phone?",
+    answer:
+      "For straightforward work like a fixture or a charger, yes, a range. Anything behind a wall needs eyes on it first, so we quote after the diagnostic.",
+    keywords: "cost,price,quote,estimate,how much,ballpark,charge",
+    sortOrder: 2,
+  },
+  {
+    question: "How do you take payment?",
+    answer:
+      "Card, check or ACH on completion. Panel upgrades take a deposit at permit and the balance at final inspection.",
+    keywords: "payment,pay,financing,finance,credit card,deposit,invoice",
+    sortOrder: 3,
+  },
+];
+
+const ELECTRICAL_HOURS = [
+  { dayOfWeek: 0, openMinute: H(0), closeMinute: H(0), closed: true },
+  { dayOfWeek: 1, openMinute: H(7, 30), closeMinute: H(17), closed: false },
+  { dayOfWeek: 2, openMinute: H(7, 30), closeMinute: H(17), closed: false },
+  { dayOfWeek: 3, openMinute: H(7, 30), closeMinute: H(17), closed: false },
+  { dayOfWeek: 4, openMinute: H(7, 30), closeMinute: H(17), closed: false },
+  { dayOfWeek: 5, openMinute: H(7, 30), closeMinute: H(17), closed: false },
+  { dayOfWeek: 6, openMinute: H(8), closeMinute: H(13), closed: false },
+];
+
 interface Script {
   standardIssue: string;
   standardCanWait: string;
@@ -556,6 +763,106 @@ const PROFILES: Record<string, Profile> = {
       complaint: "I had someone out last Tuesday and it's still blowing warm. I want to speak to a manager",
       emergency: "Our furnace is dead, there's no heat and it's freezing in here",
       afterHoursRoutine: "I figured. The upstairs unit is due for a tune-up",
+    },
+  },
+  septic: {
+    business: {
+      vertical: "septic",
+      name: "Fernhollow Septic Services",
+      tagline: "Septic pumping, repair and inspection across greater Austin since 2004",
+      phone: "(512) 555-0140",
+      email: "dispatch@fernhollowseptic.example",
+      addressLine: "11240 Shadewell Loop",
+      city: "Austin",
+      state: "TX",
+      zip: "78725",
+      timezone: TZ,
+      greetingScript:
+        "Thanks for calling {{business}}, this is Avery on the desk. How can I help?",
+      afterHoursGreeting:
+        "Thanks for calling {{business}}. The office is closed right now, but I can book you in or get a technician paged if it's an emergency. What's going on?",
+      serviceAreaNote:
+        "We cover Austin and about thirty miles out — Manor, Elgin, Bastrop, Del Valle, Pflugerville and Hutto. Anything past that we'd refer out.",
+      emergencyPolicy:
+        "For sewage backing up into the house or a tank overflowing we run a same-day pump-down. After hours there's a $160 call-out on top of the work.",
+      humanName: "Dale Fernhollow",
+      humanPhone: "(512) 555-0141",
+    },
+    technicians: ["Dale Fernhollow", "Marcus Oyelaran", "Tina Brackett"],
+    services: SEPTIC_SERVICES,
+    faqs: SEPTIC_FAQS,
+    hours: SEPTIC_HOURS,
+    script: {
+      standardIssue: "Hi, the toilets are draining really slowly and there's a smell in the back yard",
+      standardCanWait: "It can wait until tomorrow, nothing is coming up yet",
+      bigJobPrice: "How much does it cost to replace a drain field?",
+      bigJobBook: "Yeah I'd like someone to come look, there's standing water over the field",
+      afterLicence: "Good. The tank hasn't been pumped since we bought the place four years ago",
+      afterHoursQuestion: "The grass over the tank is greener than the rest of the yard",
+      commercialIssue: "We run a small campground off 969 and the bathhouse tank needs pumping on a schedule",
+      install: "We're putting in a second bathroom, can someone check the tank can take it?",
+      urgentIssue: "There's a wet patch in the yard that keeps getting bigger and it smells",
+      afterServiceArea: "The washing machine drain gurgles every time the toilet flushes",
+      afterWarranty: "OK. The lid over the tank is cracked and sunken",
+      warrantyNoRush: "No hurry on it",
+      permitQuestion: "Do you handle the county permit for a field repair?",
+      permitIssue: "Right, the field has been soggy since the spring rain",
+      permitToday: "Soon as you can, the drains are slowing down fast",
+      smallJobPrice: "How much is a straight tank pumping?",
+      preSaleCheck: "I need a septic inspection for a closing in three weeks",
+      complaint: "You pumped us in March and it's backing up again. I want to speak to a manager",
+      emergency: "The septic tank is overflowing and sewage is backing up into the house",
+      afterHoursRoutine: "I figured. We're just due for a pumping",
+    },
+  },
+  electrical: {
+    business: {
+      vertical: "electrical",
+      name: "Barrowclough Electric",
+      tagline: "Licensed residential and light commercial electrical work in greater Austin since 2012",
+      phone: "(512) 555-0150",
+      email: "service@barrowcloughelectric.example",
+      addressLine: "3908 Kestrel Bend, Suite 110",
+      city: "Austin",
+      state: "TX",
+      zip: "78745",
+      timezone: TZ,
+      greetingScript:
+        "Thanks for calling {{business}}, this is Avery on the desk. How can I help?",
+      afterHoursGreeting:
+        "Thanks for calling {{business}}. The office is closed right now, but I can book you in or get an electrician paged if it's an emergency. What's going on?",
+      serviceAreaNote:
+        "We cover Austin and about thirty miles out — Round Rock, Cedar Park, Pflugerville, Buda, Kyle and Georgetown. Anything past that we'd refer out.",
+      emergencyPolicy:
+        "For sparking, a burning smell or exposed wiring we run a same-day make-safe call. If you see smoke or flame, leave the building and call 911 first. After hours there's a $150 call-out on top of the work.",
+      humanName: "Priya Barrowclough",
+      humanPhone: "(512) 555-0151",
+    },
+    technicians: ["Priya Barrowclough", "Gus Haverford", "Ellen Mwangi"],
+    services: ELECTRICAL_SERVICES,
+    faqs: ELECTRICAL_FAQS,
+    hours: ELECTRICAL_HOURS,
+    script: {
+      standardIssue: "Hi, half the outlets in my kitchen stopped working",
+      standardCanWait: "It can wait until tomorrow, the rest of the house is fine",
+      bigJobPrice: "How much do you charge to upgrade a panel to 200 amp?",
+      bigJobBook: "Yeah I'd like someone out, we've still got the original fuse box from the seventies",
+      afterLicence: "Good. The lights in the living room flicker whenever the AC kicks on",
+      afterHoursQuestion: "A breaker keeps tripping but only when the dryer runs",
+      commercialIssue: "We've got a small office off South Lamar and two of the circuits keep going out",
+      install: "I bought a ceiling fan, can someone install it?",
+      urgentIssue: "One of the outlets in the bedroom is warm to the touch",
+      afterServiceArea: "The bathroom GFCI won't reset no matter what I do",
+      afterWarranty: "OK. I want to add a circuit in the garage for a freezer",
+      warrantyNoRush: "No hurry on it",
+      permitQuestion: "Do you pull permits for a panel upgrade?",
+      permitIssue: "Right, the panel is a Federal Pacific and I've been told to replace it",
+      permitToday: "Today, two of the circuits are dead",
+      smallJobPrice: "How much to install an EV charger in the garage?",
+      preSaleCheck: "I need an electrical inspection before we list the house next month",
+      complaint: "Someone came out last week and the same breaker is tripping. I want to speak to a manager",
+      emergency: "There are sparks coming out of the breaker panel and I smell burning",
+      afterHoursRoutine: "I figured. I just want a quote for some recessed lighting",
     },
   },
 };
