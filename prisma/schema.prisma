@@ -1,0 +1,198 @@
+// AI Voice Receptionist — data model
+//
+// SQLite by design (see DECISIONS.md D2): the demo must start with
+// `npm install && npm run setup` and no external service.
+// To deploy on Vercel, swap provider to "postgresql" (Turso/Neon) and
+// change DATABASE_URL — no model changes are required.
+//
+// NOTE: Prisma does not support native enums on SQLite, so status-like
+// fields are String. Every value is validated by zod at the boundary
+// (see src/lib/validation.ts) — the unions there are the source of truth.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Singleton row (id = "default") holding everything the receptionist
+/// says and decides. Editing this visibly changes conversation behaviour.
+model BusinessConfig {
+  id              String  @id @default("default")
+  name            String
+  tagline         String
+  phone           String
+  email           String
+  addressLine     String
+  city            String
+  state           String
+  zip             String
+  timezone        String  @default("America/Chicago")
+
+  /// Spoken verbatim as the first agent turn. {{business}} is substituted.
+  greetingScript  String
+  /// Used when a call lands outside business hours.
+  afterHoursGreeting String
+  serviceAreaNote String
+  emergencyPolicy String
+
+  /// Escalation rules
+  humanName           String
+  humanPhone          String
+  escalateKeywords    String  @default("manager,supervisor,owner,human,real person,complaint,lawyer")
+  escalateOnEmergency Boolean @default(true)
+
+  /// Booking
+  slotMinutes     Int     @default(120)
+  bookingLeadHours Int    @default(2)
+
+  updatedAt       DateTime @updatedAt
+
+  hours           BusinessHour[]
+  services        Service[]
+  faqs            FaqEntry[]
+}
+
+model BusinessHour {
+  id         String  @id @default(cuid())
+  configId   String
+  /// 0 = Sunday … 6 = Saturday
+  dayOfWeek  Int
+  /// Minutes from midnight, local to the business timezone.
+  openMinute Int
+  closeMinute Int
+  closed     Boolean @default(false)
+
+  config     BusinessConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  @@unique([configId, dayOfWeek])
+}
+
+model Service {
+  id          String  @id @default(cuid())
+  configId    String
+  name        String
+  /// Matched against caller speech, comma separated.
+  keywords    String
+  description String
+  /// Price band in whole dollars; quoted as a range, never a firm quote.
+  priceLowCents  Int
+  priceHighCents Int
+  /// Appointment length in minutes.
+  durationMinutes Int     @default(120)
+  isEmergency Boolean @default(false)
+  active      Boolean @default(true)
+  sortOrder   Int     @default(0)
+
+  config      BusinessConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+}
+
+model FaqEntry {
+  id        String @id @default(cuid())
+  configId  String
+  question  String
+  answer    String
+  /// Comma separated trigger words used by the intent matcher.
+  keywords  String
+  sortOrder Int    @default(0)
+  active    Boolean @default(true)
+
+  config    BusinessConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+}
+
+/// One inbound call, whether simulated in the browser or delivered by Vapi.
+model Call {
+  id           String   @id @default(cuid())
+  startedAt    DateTime
+  endedAt      DateTime?
+
+  fromNumber   String
+  /// "browser" | "vapi" | "seed"
+  source       String   @default("browser")
+  /// Vapi call id when the telephony path delivered this call.
+  externalId   String?  @unique
+
+  // Captured fields
+  callerName   String?
+  callerPhone  String?
+  addressLine  String?
+  city         String?
+  state        String?
+  zip          String?
+
+  // Qualification
+  issueType    String?
+  /// "emergency" | "urgent" | "routine" | "quote"
+  urgency      String?
+  /// "residential" | "commercial"
+  propertyType String?
+
+  /// "booked" | "message" | "escalated" | "spam" | "abandoned" | "in_progress"
+  outcome      String   @default("in_progress")
+  summary      String?
+  /// JSON array of short bullet strings produced by the summariser.
+  keyPoints    String?
+  afterHours   Boolean  @default(false)
+  handleTimeSec Int?
+  /// Revenue that would have been lost had nobody answered, in cents.
+  recoveredValueCents Int @default(0)
+
+  turns        Turn[]
+  appointment  Appointment?
+
+  @@index([startedAt])
+  @@index([outcome])
+}
+
+model Turn {
+  id      String   @id @default(cuid())
+  callId  String
+  idx     Int
+  /// "caller" | "agent" | "system"
+  role    String
+  text    String
+  at      DateTime
+  /// Intent the engine assigned to a caller turn, for debugging the demo.
+  intent  String?
+
+  call    Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@unique([callId, idx])
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  callId     String   @unique
+  serviceId  String?
+  startAt    DateTime
+  endAt      DateTime
+  /// "scheduled" | "confirmed" | "completed" | "cancelled"
+  status     String   @default("scheduled")
+  technician String?
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  call       Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
+  service    Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([startAt])
+}
+
+/// Raw Vapi webhook deliveries, kept so the integration can be shown
+/// working end to end once credentials exist.
+model WebhookEvent {
+  id         String   @id @default(cuid())
+  provider   String   @default("vapi")
+  eventType  String
+  externalId String?
+  payload    String
+  receivedAt DateTime @default(now())
+  processed  Boolean  @default(false)
+  error      String?
+
+  @@index([receivedAt])
+}
